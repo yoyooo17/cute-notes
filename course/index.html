@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>幼兒園課程可愛筆記</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffd95e">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="課程筆記">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#ffd95e;color:#4a3b52;font:18px/1.6 Huninn,"PingFang TC",sans-serif}
+form{width:min(340px,calc(100vw - 48px));background:#fff;border:3px solid #4a3b52;border-radius:22px;padding:24px 20px;text-align:center;box-sizing:border-box}
+img{width:96px;height:96px;border-radius:22px}h1{font-size:26px;font-weight:400;margin:10px 0 4px}p{margin:0 0 14px}
+input,button{box-sizing:border-box;width:100%;min-height:50px;font:inherit;border:3px solid #4a3b52;border-radius:16px;color:#4a3b52;text-align:center}
+input{background:#fff;font-size:20px}button{margin-top:12px;background:#ffd0db}
+</style></head><body><form hidden><img src="icon-180.png" alt=""><h1>幼兒園課程可愛筆記</h1><p id="m" role="status">第一次打開，請輸入通關密碼</p><input id="c" inputmode="numeric" autocomplete="off" aria-label="通關密碼" placeholder="12 個數字"><button>打開筆記</button></form>
+<script>
+(async () => {
+  const f = document.querySelector('form'), c = document.getElementById('c'), m = document.getElementById('m'), K = 'course-key';
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  const b64 = u => btoa(String.fromCharCode(...u)), un = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
+  let bin; const load = async () => bin ??= new Uint8Array(await (await fetch('app.bin')).arrayBuffer());
+  const open = async raw => {
+    const b = await load(), k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const z = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(16, 28)}, k, b.slice(28));
+    localStorage.setItem(K, b64(raw)); const t = new TextDecoder().decode(z); document.open(); document.write(t); document.close();
+  };
+  const old = localStorage.getItem(K); if (old) try { await open(un(old)); return; } catch {}
+  f.hidden = false;
+  f.onsubmit = async e => {
+    e.preventDefault(); m.textContent = '打開中…';
+    try { await load(); } catch { m.textContent = '沒有網路，連上網再試一次'; return; }
+    try {
+      const w = await crypto.subtle.importKey('raw', new TextEncoder().encode(c.value.replace(/\D/g, '')), 'PBKDF2', false, ['deriveBits']);
+      await open(new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: bin.slice(0, 16), iterations: 600000}, w, 256)));
+    } catch { m.textContent = '密碼不對，再試一次'; }
+  };
+})();
+</script></body></html>
